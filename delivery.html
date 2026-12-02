@@ -59,6 +59,14 @@
     .photo-card:hover .card-dl-btn{opacity:1;}
   }
 
+  /* FOLDER TABS（サブフォルダがあるときだけ出る） */
+  .tabs{position:sticky;top:60px;z-index:40;background:inherit;display:flex;justify-content:center;gap:0.4rem 1.6rem;flex-wrap:wrap;padding:0.9rem 1rem 0.8rem;border-bottom:1px solid rgba(128,128,128,0.18);}
+  .tab-btn{background:none;border:none;border-bottom:1.5px solid transparent;color:inherit;opacity:0.5;font-family:'Jost',sans-serif;font-size:0.82rem;font-weight:400;letter-spacing:0.06em;padding:0.35rem 0.1rem;cursor:pointer;white-space:nowrap;transition:opacity 0.2s;}
+  .tab-btn:hover{opacity:0.8;}
+  .tab-btn.active{opacity:1;border-bottom-color:currentColor;font-weight:500;}
+  .tab-count{font-size:0.68rem;margin-left:0.35rem;opacity:0.7;}
+  @media(max-width:720px){.tabs{gap:0.2rem 1.1rem;padding:0.7rem 0.75rem 0.6rem;}.tab-btn{font-size:0.78rem;}}
+
   .loading{padding:5rem 2rem;text-align:center;color:var(--muted);font-size:0.82rem;letter-spacing:0.05em;}
   .empty-state{padding:5rem 2rem;text-align:center;}
   .empty-title{font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:400;margin-bottom:0.5rem;}
@@ -231,6 +239,29 @@ async function loadFromDrive(folderId) {
   }));
 }
 
+// サブフォルダ（1段だけ）を名前順で返す。名前の頭の「01_」などは並び順用で、表示しない。
+async function loadSubfolders(folderId) {
+  let folders = [], pageToken = null;
+  do {
+    const url = 'https://www.googleapis.com/drive/v3/files'
+      + '?q=' + encodeURIComponent("'" + folderId + "' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false")
+      + '&fields=nextPageToken,files(id,name)'
+      + '&pageSize=100&key=' + API_KEY
+      + (pageToken ? '&pageToken=' + pageToken : '');
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    folders = folders.concat(data.files || []);
+    pageToken = data.nextPageToken || null;
+  } while (pageToken);
+  folders.sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'}));
+  return folders.map(f => ({ id: f.id, label: f.name.replace(/^\s*\d+\s*[_\-.．、\s]\s*/, '') || f.name }));
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
 function showError(msg) {
   document.getElementById('mainArea').innerHTML =
     '<div class="empty-state"><div class="empty-title">エラー</div>'
@@ -299,17 +330,53 @@ window.addEventListener('resize', () => {
   }, 200);
 });
 
-function renderPhotos(list) {
+// sections: [{label, list}]。1つだけなら今までどおりタブなしで並べる。
+let sections = [], currentSection = 0;
+
+function renderTabs() {
+  const old = document.getElementById('folderTabs');
+  if (old) old.remove();
+  if (sections.length < 2) return;
+  const bar = document.createElement('div');
+  bar.className = 'tabs';
+  bar.id = 'folderTabs';
+  bar.style.background = getComputedStyle(document.body).backgroundColor;
+  sections.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.className = 'tab-btn' + (i === currentSection ? ' active' : '');
+    b.innerHTML = escapeHtml(s.label) + '<span class="tab-count">' + s.list.length + '</span>';
+    b.addEventListener('click', () => showSection(i, true));
+    bar.appendChild(b);
+  });
+  const main = document.getElementById('mainArea');
+  main.parentNode.insertBefore(bar, main);
+}
+
+function showSection(i, scroll) {
+  currentSection = i;
+  document.querySelectorAll('#folderTabs .tab-btn').forEach((b, j) => b.classList.toggle('active', j === i));
+  renderGallery(sections[i].list);
+  if (scroll) {
+    const bar = document.getElementById('folderTabs');
+    const top = bar.getBoundingClientRect().top + window.scrollY - 60;
+    if (window.scrollY > top) window.scrollTo({top: top});
+  }
+}
+
+function renderPhotos(secs) {
+  sections = secs;
+  const all = secs.flatMap(s => s.list);
   applyBg(config.bg);
-  const coverIdx = (config.cover >= 0 && config.cover < list.length) ? config.cover : 0;
-  document.getElementById('coverImg').src = list[coverIdx].full;
+  const coverIdx = (config.cover >= 0 && config.cover < all.length) ? config.cover : 0;
+  document.getElementById('coverImg').src = all[coverIdx].full;
   if (config.title) document.getElementById('coverTitle').textContent = config.title;
   if (config.date) document.getElementById('coverEyebrow').textContent = config.date;
   document.getElementById('coverDl').href = 'https://drive.google.com/drive/folders/' + config.folder;
   if (config.font) loadCoverFont(config.font);
   if (config.titleSize) document.getElementById('coverTitle').style.fontSize = config.titleSize + 'rem';
   document.getElementById('cover').style.display = 'block';
-  renderGallery(list);
+  renderTabs();
+  showSection(0, false);
 }
 
 async function hashStr(str) {
@@ -338,9 +405,14 @@ async function startLoad() {
     return;
   }
   try {
-    const list = await loadFromDrive(config.folder);
-    if (list.length === 0) showError('フォルダに画像が見つかりませんでした。<br>フォルダが「リンクを知っている全員」に公開されているか確認してください。');
-    else renderPhotos(list);
+    // 直下の写真とサブフォルダを読む。写真の入っていないサブフォルダはタブに出さない。
+    const [rootList, subs] = await Promise.all([loadFromDrive(config.folder), loadSubfolders(config.folder)]);
+    const subLists = await Promise.all(subs.map(f => loadFromDrive(f.id)));
+    const secs = [];
+    if (rootList.length) secs.push({ label: subs.length ? '写真' : '', list: rootList });
+    subs.forEach((f, i) => { if (subLists[i].length) secs.push({ label: f.label, list: subLists[i] }); });
+    if (secs.length === 0) showError('フォルダに画像が見つかりませんでした。<br>フォルダが「リンクを知っている全員」に公開されているか確認してください。');
+    else renderPhotos(secs);
   } catch(e) {
     showError('読み込みエラー: ' + e.message + '<br><br>・フォルダが「リンクを知っている全員」に公開されているか確認してください<br>・APIキーが正しいか確認してください');
   }
