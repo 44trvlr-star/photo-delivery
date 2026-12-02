@@ -344,7 +344,7 @@ function renderTabs() {
   sections.forEach((s, i) => {
     const b = document.createElement('button');
     b.className = 'tab-btn' + (i === currentSection ? ' active' : '');
-    b.innerHTML = escapeHtml(s.label) + '<span class="tab-count">' + s.list.length + '</span>';
+    b.innerHTML = escapeHtml(s.label) + '<span class="tab-count">' + (s.list.length ? s.list.length : '準備中') + '</span>';
     b.addEventListener('click', () => showSection(i, true));
     bar.appendChild(b);
   });
@@ -355,7 +355,14 @@ function renderTabs() {
 function showSection(i, scroll) {
   currentSection = i;
   document.querySelectorAll('#folderTabs .tab-btn').forEach((b, j) => b.classList.toggle('active', j === i));
-  renderGallery(sections[i].list);
+  if (sections[i].list.length) {
+    renderGallery(sections[i].list);
+  } else {
+    photos = [];
+    document.getElementById('mainArea').innerHTML =
+      '<div class="empty-state"><div class="empty-title">準備中</div>'
+      + '<div class="empty-sub">' + escapeHtml(sections[i].label) + 'の写真は、ただいま準備中です。<br>公開まで、もうしばらくお待ちください。</div></div>';
+  }
   if (scroll) {
     const bar = document.getElementById('folderTabs');
     const top = bar.getBoundingClientRect().top + window.scrollY - 60;
@@ -376,7 +383,7 @@ function renderPhotos(secs) {
   if (config.titleSize) document.getElementById('coverTitle').style.fontSize = config.titleSize + 'rem';
   document.getElementById('cover').style.display = 'block';
   renderTabs();
-  showSection(0, false);
+  showSection(Math.max(0, secs.findIndex(s => s.list.length)), false);
 }
 
 async function hashStr(str) {
@@ -410,8 +417,9 @@ async function startLoad() {
     const subLists = await Promise.all(subs.map(f => loadFromDrive(f.id)));
     const secs = [];
     if (rootList.length) secs.push({ label: subs.length ? '写真' : '', list: rootList });
-    subs.forEach((f, i) => { if (subLists[i].length) secs.push({ label: f.label, list: subLists[i] }); });
-    if (secs.length === 0) showError('フォルダに画像が見つかりませんでした。<br>フォルダが「リンクを知っている全員」に公開されているか確認してください。');
+    // 空のサブフォルダは「準備中」のタブとして出す（写真を入れると自動で見られる）
+    subs.forEach((f, i) => secs.push({ label: f.label, list: subLists[i] }));
+    if (!secs.some(s => s.list.length)) showError('フォルダに画像が見つかりませんでした。<br>フォルダが「リンクを知っている全員」に公開されているか確認してください。');
     else renderPhotos(secs);
   } catch(e) {
     showError('読み込みエラー: ' + e.message + '<br><br>・フォルダが「リンクを知っている全員」に公開されているか確認してください<br>・APIキーが正しいか確認してください');
