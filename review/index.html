@@ -394,6 +394,7 @@ function open(cfg){
   const sel = $('ver'); sel.textContent = '';
   const lp = latestPublic();
   vers().forEach(v => { const o = el('option', null, v.label + (v.draft ? '（下書き・非公開）' : v === lp ? '（最新）' : '')); o.value = v.id; sel.appendChild(o); });
+  if (!vers().length){ $('player').textContent = 'まだご覧いただける版がありません。準備ができたらお知らせします。'; return; }
   const want = qs.get('v'); const first = vers().find(v => v.id === want) || vers()[0];
   sel.value = first.id;
   sel.onchange = () => setVersion(vers().find(v => v.id === sel.value));
