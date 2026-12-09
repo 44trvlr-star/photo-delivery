@@ -560,7 +560,7 @@ async function ownerPost(tag){
   const n = MARKS.filter(m => m.ver === V.id && hasTag(m, INTERNAL) && !m.status).length;
   if (tag === '作り直し' && !n){ toast('先に「ここを直したい」でマークしてください'); return; }
   $('ownGo').disabled = $('ownRedo').disabled = true;
-  const body = { a:'add', p: CFG.project || PID, ver: V.id, t: 0, ch: tag === '公開OK' ? '公開OK' : `マーク${n}件`, tags: [tag], text: '', name: '吉田', owner: ADMIN };
+  const body = { a:'add', p: CFG.project || PID, ver: V.id, t: 0, ch: tag === '公開OK' ? '公開OK' : `マーク${n}件`, tags: [tag], text: '', name: '吉田', owner: ADMIN, pw: store.get('rv_pw_' + PID) || '' };
   const j = await post(body);
   if (!j){ $('ownGo').disabled = $('ownRedo').disabled = false; toast('送れませんでした'); return; }
   CTRL.push({ id: j.id, ver: V.id, tags: [tag], status: '' });
@@ -695,7 +695,7 @@ $('finSend').onclick = async () => {
   $('finSend').disabled = true;
   const n = MARKS.filter(m => m.ver === V.id && mine.has(m.id)).length;
   const all = openCount(V);
-  const body = { a:'add', p: CFG.project || PID, ver: V.id, t: 0, ch: all ? `マーク${all}件` : 'OK', tags: [DONE_TAG], text, name, owner };
+  const body = { a:'add', p: CFG.project || PID, ver: V.id, t: 0, ch: all ? `マーク${all}件` : 'OK', tags: [DONE_TAG], text, name, owner, pw: store.get('rv_pw_' + PID) || '' };
   const j = await post(body);
   $('finSend').disabled = false;
   if (!j){ $('finErr').textContent = '送れませんでした。電波の良いところでもう一度押してください。'; return; }
