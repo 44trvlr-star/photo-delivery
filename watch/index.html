@@ -100,8 +100,8 @@ h1{font-size:18px;font-weight:600}
       <p class="sub" id="title"></p>
       <div class="spd" id="spd"></div>
       <div class="memo" id="memo"><h3>メモ<small>この端末だけに保存されます</small></h3>
-        <div class="bar"><button class="good" id="mGood">⭐ ここがいい！</button><button class="fix" id="mFix">✏️ ここを直す</button><button class="main" id="mStamp">＋ 今の時間を入れる</button><button id="mCopy">メモをコピー</button></div>
-        <textarea id="mText" placeholder="気づいたことを書いておけます。&#10;「＋ 今の時間を入れる」を押すと、見ている場面の時間が入ります。"></textarea>
+        <div class="bar"><button class="good" id="mGood">⭐ ここがいい！</button><button class="fix" id="mFix">✏️ ここを直す</button><button id="mCopy">メモをコピー</button></div>
+        <textarea id="mText" placeholder="気づいたことを書いておけます。&#10;「⭐ ここがいい！」「✏️ ここを直す」を押すと、見ている場面の時間が入ります。"></textarea>
         <div class="jumps" id="mJumps"></div><div class="saved" id="mSaved"></div></div>
       <div class="chaps hidden" id="chaps"><h3>チャプター</h3><div id="chList"></div></div>
     </div>
@@ -207,7 +207,6 @@ function open(cfg){
   const stamp = (word, focus) => { const t = '[' + fmt(v.currentTime) + '] ' + word;
     const pre = mt.value && !mt.value.endsWith('\n') ? '\n' : ''; mt.value += pre + t; save();
     if (focus){ mt.focus(); mt.setSelectionRange(mt.value.length, mt.value.length); } };
-  $('mStamp').onclick = () => stamp('', true);
   $('mFix').onclick = () => { v.pause(); stamp('✏️ 直す：', true); };
   $('mGood').onclick = () => { stamp('⭐ ここがいい！', false); $('mSaved').textContent = '⭐ ' + fmt(v.currentTime) + ' を残しました'; };
   $('mCopy').onclick = async () => { const txt = (document.title.replace(' | FLIPSIDE','') + '\n' + mt.value).trim();
