@@ -129,6 +129,8 @@ const qs = new URLSearchParams(location.search);
 const PID = (qs.get('p') || '').replace(/[^A-Za-z0-9_-]/g, '');
 const $ = id => document.getElementById(id);
 const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}} };
+let DEV = store.get('wt_dev'); if (!DEV) { DEV = Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(16).padStart(2, '0')).join(''); store.set('wt_dev', DEV); }
+const hit = e => { if (/^(localhost|127\.)/.test(location.hostname)) return; try { new Image().src = 'https://media.flip-side.jp/stats/hit.php?p=' + PID + '&d=' + DEV + '&e=' + e + '&r=' + Date.now(); } catch (x) {} };
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function decrypt(pack, pw){
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
@@ -167,6 +169,7 @@ $('goBtn').onclick = tryPw;
 $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') tryPw(); });
 function open(cfg){
   $('gate').classList.add('hidden');
+  hit('open'); let played = false; $('v').addEventListener('play', () => { if (!played) { played = true; hit('play'); } });
   document.title = (cfg.title || '映像') + ' | FLIPSIDE';
   if (cfg.chnote) $('chNote').textContent += cfg.chnote;
   $('title').textContent = [cfg.title, cfg.note].filter(Boolean).join('　');
