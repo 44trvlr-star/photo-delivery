@@ -50,6 +50,9 @@ html,body,button,video{touch-action:manipulation}
 .memo .jumps button{display:flex;gap:10px;width:100%;text-align:left;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
 .memo .jumps button:last-child{border-bottom:0}
 .memo .jumps .tc{color:#2f6fd0;font-weight:600;font-variant-numeric:tabular-nums;min-width:3.6em}
+.memo .howto{list-style:none;margin:10px 14px 0;padding:10px 12px;background:#f7f7f5;border-radius:8px;font-size:12px;line-height:1.7;color:#555}
+.memo .howto li+li{margin-top:2px}
+.memo .howto b{color:#333}
 .memo .saved{font-size:11px;color:#888;padding:0 14px 10px}
 h1{font-size:18px;font-weight:600}
 .sub{font-size:13px;color:var(--sub);margin:2px 0 16px}
@@ -99,9 +102,15 @@ h1{font-size:18px;font-weight:600}
       <div class="now" id="now"></div>
       <p class="sub" id="title"></p>
       <div class="spd" id="spd"></div>
-      <div class="memo" id="memo"><h3>メモ<small>この端末だけに保存されます</small></h3>
+      <div class="memo" id="memo"><h3>メモ</h3>
         <div class="bar"><button class="good" id="mGood">⭐ ここがいい！</button><button class="fix" id="mFix">✏️ ここを直す</button><button id="mCopy">メモをコピー</button></div>
-        <textarea id="mText" placeholder="気づいたことを書いておけます。&#10;「⭐ ここがいい！」「✏️ ここを直す」を押すと、見ている場面の時間が入ります。"></textarea>
+        <ul class="howto">
+          <li><b>⭐ ここがいい！</b>　気に入った場面で押すと、その時間がメモに残ります。</li>
+          <li><b>✏️ ここを直す</b>　動画が止まります。続けて、直したいことを書いてください。</li>
+          <li>メモの時間を押すと、その場面にもどれます。</li>
+          <li>メモはお使いの端末の中だけに保存され、ほかの方には見えません。共有するときは「メモをコピー」を押して、メールなどに貼り付けてください。</li>
+        </ul>
+        <textarea id="mText" placeholder="ここにメモを書けます"></textarea>
         <div class="jumps" id="mJumps"></div><div class="saved" id="mSaved"></div></div>
       <div class="chaps hidden" id="chaps"><h3>チャプター</h3><div id="chList"></div></div>
     </div>
