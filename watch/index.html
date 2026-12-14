@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>映像 | FLIPSIDE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--line:#e7e4de;--text:#1d1b18;--sub:#77726a;--faint:#a9a49b;--accent:#e0532f;--dark:#151412;--r:12px;--shadow:0 8px 30px rgba(0,0,0,.10)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;font-size:15px;line-height:1.6;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+html,body,button,video{touch-action:manipulation}
+.hidden{display:none!important}
+.top{height:52px;display:flex;align-items:center;padding:0 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.logo{font-family:Raleway,sans-serif;font-weight:500;letter-spacing:.22em;font-size:12px;white-space:nowrap}
+.logo span{color:var(--faint);letter-spacing:.12em;margin-left:.6em;font-family:inherit}
+.wrap{max-width:1400px;margin:0 auto;padding:0 0 80px}
+.layout{display:grid;grid-template-columns:1fr}
+@media(min-width:960px){.layout{grid-template-columns:minmax(0,1fr) 400px;gap:24px;padding:24px}}
+.info{padding:12px 16px 4px}
+@media(min-width:960px){.info{padding:14px 0 0}}
+.side{padding:8px 12px}
+@media(min-width:960px){.side{padding:0}}
+.spd{display:flex;gap:6px;overflow-x:auto;margin-top:10px;scrollbar-width:none}
+.spd::-webkit-scrollbar{display:none}
+.spd button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px;font-variant-numeric:tabular-nums}
+.chaps{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.chaps h3{font-size:13px;font-weight:600;padding:10px 14px;border-bottom:1px solid var(--line)}
+.ch{display:flex;gap:12px;width:100%;text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.ch:last-child{border-bottom:0}
+.ch .tc{flex:0 0 auto;color:#2f6fd0;font-variant-numeric:tabular-nums;font-weight:600;min-width:3.6em}
+.ch.on{background:#eef4fc}
+.ch.on .nm{font-weight:600}
+.spd button.on{background:var(--text);color:#fff;border-color:var(--text)}
+h1{font-size:18px;font-weight:600}
+.sub{font-size:13px;color:var(--sub);margin:2px 0 16px}
+.player{position:relative;width:100%;aspect-ratio:16/9;background:#000}
+@media(min-width:960px){.player{border-radius:var(--r);overflow:hidden}}
+.player video{position:absolute;inset:0;width:100%;height:100%}
+.now{font-size:18px;font-weight:600;line-height:1.4}
+.list{display:grid;gap:10px}
+.item{display:flex;gap:10px;width:100%;text-align:left;border-radius:10px;padding:4px}
+.item:hover{background:#ecebe7}
+.item.on{background:#e4e2dd}
+.thumb{position:relative;flex:0 0 168px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#d9d5ce}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .d{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.8);color:#fff;font-size:11px;font-weight:600;border-radius:4px;padding:1px 5px;font-variant-numeric:tabular-nums}
+.thumb .playing{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);color:#fff;font-size:12px;font-weight:600;letter-spacing:.05em}
+.item.on .thumb .playing{display:flex}
+.item .t{font-size:14px;font-weight:600;line-height:1.4;padding-top:2px}
+.item .n{display:block;font-size:12px;font-weight:400;color:var(--sub);margin-top:2px}
+.gate{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}
+.gate-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 22px;width:100%;max-width:360px;text-align:center;box-shadow:var(--shadow)}
+.gate-card .logo{display:block;margin-bottom:18px}
+.gate-card h2{font-size:17px;margin-bottom:4px}
+.gate-card p{font-size:13px;color:var(--sub);margin-bottom:16px}
+.inp{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:#fff;font-size:16px;text-align:center;letter-spacing:.1em;margin-bottom:10px}
+.go{width:100%;height:48px;border-radius:12px;background:var(--text);color:#fff;font-weight:600}
+.err{color:var(--accent);font-size:13px;min-height:1.4em;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <span class="logo">FLIPSIDE</span>
+    <h2 id="gateTitle">読み込み中…</h2>
+    <p id="gateSub"></p>
+    <div id="gateForm" class="hidden">
+      <input class="inp" id="pw" type="password" placeholder="合言葉" autocomplete="current-password">
+      <button class="go" id="goBtn">開く</button>
+      <div class="err" id="gateErr"></div>
+    </div>
+  </div>
+</div>
+<header class="top"><span class="logo">FLIPSIDE<span>映像</span></span></header>
+<main class="wrap"><div class="layout">
+  <section>
+    <div class="player"><video id="v" controls playsinline preload="metadata"></video></div>
+    <div class="info">
+      <div class="now" id="now"></div>
+      <p class="sub" id="title"></p>
+      <div class="spd" id="spd"></div>
+      <div class="chaps hidden" id="chaps"><h3>チャプター</h3><div id="chList"></div></div>
+    </div>
+  </section>
+  <aside class="side"><div class="list" id="list"></div></aside>
+</div></main>
+<script>
+(() => {
+'use strict';
+const qs = new URLSearchParams(location.search);
+const PID = (qs.get('p') || '').replace(/[^A-Za-z0-9_-]/g, '');
+const $ = id => document.getElementById(id);
+const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}} };
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function decrypt(pack, pw){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:b64(pack.salt), iterations:pack.iter||150000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const buf = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(pack.iv)}, key, b64(pack.ct));
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+let PACK = null, RATE = 1, CHS = [];
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return h ? `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}` : `${m}:${String(x).padStart(2,'0')}`; };
+let lastCh = -2;
+function markCh(){
+  const t = document.getElementById('v').currentTime || 0; let k = -1;
+  CHS.forEach((c, i) => { if (t + 0.25 >= c.t) k = i; });
+  if (k === lastCh) return; lastCh = k;
+  [...document.getElementById('chList').children].forEach((b, i) => b.classList.toggle('on', i === k));
+}
+async function boot(){
+  if (!PID){ $('gateTitle').textContent = 'ページが見つかりません'; $('gateSub').textContent = '届いたリンクをもう一度開いてください。'; return; }
+  try { const r = await fetch('p/' + PID + '.json', {cache:'no-store'}); if (!r.ok) throw 0; PACK = await r.json(); }
+  catch(e){ $('gateTitle').textContent = 'ページが見つかりません'; $('gateSub').textContent = 'リンクが古いか、公開が終わっています。'; return; }
+  const saved = store.get('wt_pw_' + PID);
+  if (saved){ try { return open(await decrypt(PACK, saved)); } catch(e){ store.del('wt_pw_' + PID); } }
+  $('gateTitle').textContent = '合言葉を入れてください';
+  $('gateSub').textContent = PACK.hint || 'お知らせした合言葉で開きます。';
+  $('gateForm').classList.remove('hidden');
+  setTimeout(() => $('pw').focus(), 50);
+}
+async function tryPw(){
+  const pw = $('pw').value.trim(); if (!pw) return;
+  $('goBtn').disabled = true; $('gateErr').textContent = '';
+  try { const cfg = await decrypt(PACK, pw); store.set('wt_pw_' + PID, pw); open(cfg); }
+  catch(e){ $('gateErr').textContent = '合言葉が違います'; $('pw').select(); }
+  $('goBtn').disabled = false;
+}
+$('goBtn').onclick = tryPw;
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') tryPw(); });
+function open(cfg){
+  $('gate').classList.add('hidden');
+  document.title = (cfg.title || '映像') + ' | FLIPSIDE';
+  $('title').textContent = [cfg.title, cfg.note].filter(Boolean).join('　');
+  [0.5, 0.75, 1, 1.25, 1.5, 2].forEach(r => {
+    const b = document.createElement('button'); b.textContent = r === 1 ? '標準' : r + '倍';
+    if (r === 1) b.classList.add('on');
+    b.onclick = () => { RATE = r; $('v').playbackRate = r; [...$('spd').children].forEach(x => x.classList.toggle('on', x === b)); };
+    $('spd').appendChild(b);
+  });
+  const vids = cfg.videos || [], list = $('list'), v = $('v');
+  if (vids.length < 2) list.classList.add('hidden');
+  let cur = 0;
+  const pick = (i, play) => {
+    cur = i; const x = vids[i]; v.src = x.url; v.poster = x.thumb || '';
+    $('now').textContent = x.name;
+    const chs = (x.chapters || []).slice().sort((a, b) => a.t - b.t), cl = $('chList');
+    cl.innerHTML = ''; $('chaps').classList.toggle('hidden', !chs.length); CHS = chs;
+    chs.forEach(c => {
+      const b = document.createElement('button'); b.className = 'ch';
+      b.innerHTML = '<span class="tc"></span><span class="nm"></span>';
+      b.firstChild.textContent = fmt(c.t); b.lastChild.textContent = c.name;
+      b.onclick = () => { v.currentTime = c.t; v.play().catch(()=>{}); window.scrollTo({top:0, behavior:'smooth'}); };
+      cl.appendChild(b);
+    });
+    lastCh = -2; markCh();
+    [...list.children].forEach((b, j) => b.classList.toggle('on', j === i));
+    if (play) v.play().catch(()=>{});
+  };
+  vids.forEach((x, i) => {
+    const b = document.createElement('button'); b.className = 'item';
+    b.innerHTML = '<span class="thumb"><span class="d"></span><span class="playing">再生中</span></span><span class="t"><span class="nm"></span><span class="n"></span></span>';
+    if (x.thumb){ const im = document.createElement('img'); im.src = x.thumb; im.alt = ''; im.loading = 'lazy'; b.firstChild.prepend(im); }
+    b.querySelector('.d').textContent = x.dur || ''; if (!x.dur) b.querySelector('.d').remove();
+    b.querySelector('.nm').textContent = x.name; b.querySelector('.n').textContent = x.sub || '';
+    b.onclick = () => { pick(i, true); window.scrollTo({top:0, behavior:'smooth'}); };
+    list.appendChild(b);
+  });
+  v.addEventListener('timeupdate', markCh);
+  v.addEventListener('loadedmetadata', () => { v.playbackRate = RATE; });
+  v.addEventListener('ended', () => { if (cur + 1 < vids.length) pick(cur + 1, true); });
+  if (vids.length) pick(0, false);
+}
+boot();
+})();
+</script>
+</body>
+</html>
