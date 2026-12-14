@@ -26,6 +26,9 @@ html,body,button,video{touch-action:manipulation}
 @media(min-width:960px){.info{padding:14px 0 0}}
 .side{padding:8px 12px}
 @media(min-width:960px){.side{padding:0}}
+.skip{display:flex;gap:8px;margin-top:10px}
+.skip button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 0;font-size:15px;font-weight:600;touch-action:manipulation}
+.skip button:active{background:#eef4fc}
 .spd{display:flex;gap:6px;overflow-x:auto;margin-top:10px;scrollbar-width:none}
 .spd::-webkit-scrollbar{display:none}
 .spd button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px;font-variant-numeric:tabular-nums}
@@ -102,6 +105,7 @@ h1{font-size:18px;font-weight:600}
     <div class="info">
       <div class="now" id="now"></div>
       <p class="sub" id="title"></p>
+      <div class="skip"><button id="back10">⏪ 10秒もどる</button><button id="fwd10">10秒すすむ ⏩</button></div>
       <div class="spd" id="spd"></div>
       <div class="memo" id="memo"><h3>メモ</h3>
         <div class="bar"><button class="good" id="mGood">⭐ ここがいい！</button><button class="fix" id="mFix">✏️ ここを直す</button><button id="mCopy">メモをコピー</button></div>
@@ -201,6 +205,8 @@ function open(cfg){
     list.appendChild(b);
   });
   v.addEventListener('timeupdate', markCh);
+  const skip = d => { v.currentTime = Math.max(0, Math.min((v.duration || 1e9) - 0.5, v.currentTime + d)); };
+  $('back10').onclick = () => skip(-10); $('fwd10').onclick = () => skip(10);
   // メモ（localStorage・この端末だけ）
   const mt = $('mText'), mkey = () => 'wt_memo_' + PID + '_' + cur;
   const TRE = /^\s*\[?((?:\d{1,2}:)?\d{1,2}:\d{2})\]?\s*(.*)$/;
