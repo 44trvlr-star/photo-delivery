@@ -113,7 +113,7 @@ h1{font-size:18px;font-weight:600}
         </ul>
         <textarea id="mText" placeholder="ここにメモを書けます"></textarea>
         <div class="jumps" id="mJumps"></div><div class="saved" id="mSaved"></div></div>
-      <div class="chaps hidden" id="chaps"><h3>チャプター</h3><p class="chnote">見たい演目を押すと、そこから再生されます。いま再生している演目には色が付きます。演目と演目の間の入れ替えの時間は省いています。</p><div id="chList"></div></div>
+      <div class="chaps hidden" id="chaps"><h3>チャプター</h3><p class="chnote" id="chNote">見たい演目を押すと、そこから再生されます。いま再生している演目には色が付きます。</p><div id="chList"></div></div>
     </div>
   </section>
   <aside class="side"><div class="list" id="list"></div></aside>
@@ -164,6 +164,7 @@ $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') tryPw(); });
 function open(cfg){
   $('gate').classList.add('hidden');
   document.title = (cfg.title || '映像') + ' | FLIPSIDE';
+  if (cfg.chnote) $('chNote').textContent += cfg.chnote;
   $('title').textContent = [cfg.title, cfg.note].filter(Boolean).join('　');
   [0.5, 0.75, 1, 1.25, 1.5, 2].forEach(r => {
     const b = document.createElement('button'); b.textContent = r === 1 ? '標準' : r + '倍';
