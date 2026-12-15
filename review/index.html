@@ -68,7 +68,9 @@ html,body,button,select,textarea,video{touch-action:manipulation}
 .own .go{background:#2f6fd0;color:#fff}
 .own .redo{background:var(--card);border:1px solid #c9daf3;color:#2f6fd0}
 .own .st{font-size:13px;color:var(--ok);margin-top:10px;white-space:pre-wrap}
-body.admin .finish{display:none}
+body.admin .finish-btn{opacity:.4;pointer-events:none}
+.finish-adm{display:none;font-size:12px;color:#2f6fd0;margin-bottom:8px}
+body.admin .finish-adm{display:block}
 .strip .head{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--dark);margin-left:-1px;pointer-events:none}
 .ctrl{display:flex;gap:8px}
 .ctrl .sm{flex:0 0 auto;border:1px solid var(--line);border-radius:10px;padding:0 12px;height:46px;font-size:13px;background:var(--card)}
@@ -166,6 +168,7 @@ textarea:focus,.inp:focus{border-color:var(--text);background:#fff}
 .gate-card .go{width:100%;height:48px;border-radius:12px;background:var(--text);color:#fff;font-weight:600}
 .finish{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
 .finish-btn{width:100%;height:50px;border-radius:12px;background:var(--text);color:#fff;font-weight:600;font-size:15px}
+.finish-btn.fix{background:var(--card);color:var(--text);border:1.5px solid var(--text);margin-top:8px}
 .finish-note{font-size:12px;color:var(--sub);margin-top:8px}
 .done-item{font-size:13px;color:var(--ok);background:var(--ok-soft);border-radius:8px;padding:8px 10px;margin-bottom:8px;white-space:pre-wrap}
 .fin-sum{font-size:14px;margin:10px 0 2px}
@@ -253,8 +256,10 @@ textarea:focus,.inp:focus{border-color:var(--text);background:#fff}
         <details class="old hidden" id="oldWrap"><summary id="oldSum"></summary><div id="oldMarks"></div></details>
         <div class="finish">
           <div id="doneList"></div>
-          <button class="finish-btn" id="finishBtn">確認おわり（お知らせする）</button>
-          <p class="finish-note">マークは「送る」を押したときに、1件ずつ届いています。全部見終わったら、このボタンでお知らせください。直すところが無ければ、マークを付けずにそのまま押すと「OK」のお知らせになります。マークがあるときは修正に入るため、修正版ができるまで動画はいったん見られなくなります。</p>
+          <p class="finish-adm">管理モードでは押せません（クライアントにはこのボタンが見えています）</p>
+          <button class="finish-btn" id="okBtn">直しなし・この内容で確定</button>
+          <button class="finish-btn fix hidden" id="finishBtn">マークしたところの修正をお願いする</button>
+          <p class="finish-note">全部見終わったら、どちらかのボタンでお知らせください。直すところが無ければ「直しなし・この内容で確定」を押してください。マークを付けたときは「修正をお願いする」を押すと修正に入り、修正版ができるまで動画はいったん見られなくなります。</p>
         </div>
       </section>
       <section class="sec" id="chapSec">
@@ -523,7 +528,7 @@ async function loadMarks(){
 let LOCK = false;
 function applyLock(){
   const latest = CFG && latestPublic();
-  const l = !ADMIN && !!latest && openCount(latest) > 0 && DONE.some(m => m.ver === latest.id && m.status !== '対応済み');
+  const l = !ADMIN && !!latest && openCount(latest) > 0 && DONE.some(m => m.ver === latest.id && m.ch !== 'OK' && m.status !== '対応済み');
   if (l === LOCK) return;
   LOCK = l;
   document.body.classList.toggle('locked', l);
@@ -611,7 +616,9 @@ function drawMarks(){
   const cur = MARKS.filter(m => m.ver === V.id).sort((a,b) => a.t - b.t);
   const open = cur.filter(m => !m.status);
   $('cnt').textContent = `（未対応 ${open.length}／全部 ${cur.length}）`;
-  $('finishBtn').textContent = openCount(V) ? '確認おわり（お知らせする）' : 'この内容で OK（確認おわり）';
+  const oc = openCount(V);
+  $('finishBtn').classList.toggle('hidden', !oc);
+  $('finishBtn').textContent = `マークした ${oc} 件の修正をお願いする`;
   const list = filter === 'open' ? open : cur;
   const box = $('marks'); box.textContent = '';
   if (!list.length) box.appendChild(el('div','empty', cur.length ? '未対応のマークはありません。' : 'まだマークはありません。'));
@@ -620,7 +627,7 @@ function drawMarks(){
   DONE.filter(m => m.ver === V.id).sort((a,b) => (a.at < b.at ? -1 : 1)).forEach(m => {
     const w = m.at ? new Date(m.at) : null;
     const when = w && !isNaN(w) ? `（${w.getMonth()+1}/${w.getDate()} ${String(w.getHours()).padStart(2,'0')}:${String(w.getMinutes()).padStart(2,'0')}）` : '';
-    dl.appendChild(el('div','done-item', `✓ ${m.name || ''}さん` + (m.ch === 'OK' ? `から OK をいただきました${when}` : `が確認を終えました${when}`) + (m.text ? '\n' + m.text : '')));
+    dl.appendChild(el('div','done-item', `✓ ${m.name || ''}さん` + (m.ch === 'OK' ? `から「直しなしで確定」をいただきました${when}` : `から修正のお願いをいただきました${when}`) + (m.text ? '\n' + m.text : '')));
   });
   const old = MARKS.filter(m => m.ver !== V.id);
   $('oldWrap').classList.toggle('hidden', !old.length);
@@ -673,20 +680,23 @@ $('send').onclick = async () => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hideSheet(); });
 
 /* 確認おわり */
-function showFin(){
+let FIX = false;   // true＝修正をお願いする、false＝直しなしで確定
+function showFin(fix){
   if (!CFG.api){ toast('受け付けは準備中です'); return; }
   P.pause();
+  FIX = !!fix;
   const n = MARKS.filter(m => m.ver === V.id && mine.has(m.id)).length;
   $('finVer').textContent = V.label;
   const all = openCount(V);
-  $('finH').firstChild.textContent = all ? '確認おわりをお知らせ ' : 'この内容で OK をお知らせ ';
-  $('finSend').textContent = all ? 'お知らせする' : 'OK を送る';
-  $('finSum').textContent = all ? `この版へのマーク：${all}件（うち、あなたが送ったもの ${n}件）。押すと修正に入ります。` : '直すところは無し（この内容で OK）、というお知らせになります。';
+  $('finH').firstChild.textContent = FIX ? '修正をお願いする ' : '直しなしで確定 ';
+  $('finSend').textContent = FIX ? '修正をお願いする' : '確定する';
+  $('finSum').textContent = FIX ? `この版へのマーク：${all}件（うち、あなたが送ったもの ${n}件）。押すと修正に入ります。` : (all ? `付いているマーク ${all} 件は直さずに、この内容で確定します。` : '直すところは無し（この内容で確定）、というお知らせになります。');
   $('finNm').value = $('finNm').value || store.get('rv_name') || '';
   $('finErr').textContent = '';
   $('finVeil').classList.remove('hidden');
 }
-$('finishBtn').onclick = showFin;
+$('finishBtn').onclick = () => showFin(true);
+$('okBtn').onclick = () => showFin(false);
 $('finCancel').onclick = () => $('finVeil').classList.add('hidden');
 $('finVeil').addEventListener('click', e => { if (e.target === $('finVeil')) $('finVeil').classList.add('hidden'); });
 $('finSend').onclick = async () => {
@@ -694,7 +704,7 @@ $('finSend').onclick = async () => {
   if (!name){ $('finErr').textContent = 'お名前を入れてください。'; $('finNm').focus(); return; }
   $('finSend').disabled = true;
   const n = MARKS.filter(m => m.ver === V.id && mine.has(m.id)).length;
-  const all = openCount(V);
+  const all = FIX ? openCount(V) : 0;
   const body = { a:'add', p: CFG.project || PID, ver: V.id, t: 0, ch: all ? `マーク${all}件` : 'OK', tags: [DONE_TAG], text, name, owner, pw: store.get('rv_pw_' + PID) || '' };
   const j = await post(body);
   $('finSend').disabled = false;
@@ -702,7 +712,7 @@ $('finSend').onclick = async () => {
   store.set('rv_name', name);
   DONE.push({ id: j.id, ver: V.id, t: 0, ch: body.ch, tags: body.tags, text, name, at: new Date().toISOString(), status:'', reply:'' });
   $('finTxt').value = ''; $('finVeil').classList.add('hidden'); drawMarks(); applyLock();
-  toast(all ? 'お知らせしました。ありがとうございました' : 'OK をお知らせしました。ありがとうございました');
+  toast(all ? '修正のお願いを受け付けました。ありがとうございました' : '確定をお知らせしました。ありがとうございました');
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('finVeil').classList.add('hidden'); });
 
