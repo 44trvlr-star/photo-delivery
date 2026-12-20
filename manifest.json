@@ -1,6 +1,6 @@
 {
-  "name": "Photo Delivery",
-  "short_name": "Photo Delivery",
+  "name": "FlipDownloads",
+  "short_name": "FlipDownloads",
   "description": "納品URL管理・クライアント一覧",
   "start_url": "/admin.html",
   "scope": "/",
