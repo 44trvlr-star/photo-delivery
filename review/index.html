@@ -107,7 +107,7 @@ body.admin .finish-adm{display:block}
 .sec-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .sec-h h2{font-size:15px;font-weight:700}
 .seg-ctl{display:flex;background:#ebe8e2;border-radius:999px;padding:3px}
-.seg-ctl button{padding:4px 11px;border-radius:999px;font-size:12px;color:var(--sub)}
+.seg-ctl button{white-space:nowrap;padding:4px 11px;border-radius:999px;font-size:12px;color:var(--sub)}
 .seg-ctl button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .empty{font-size:13px;color:var(--faint);padding:14px;text-align:center;border:1px dashed var(--line);border-radius:var(--r)}
 .mk{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:8px}
@@ -196,6 +196,36 @@ textarea:focus,.inp:focus{border-color:var(--text);background:#fff}
 body.locked .cmt{display:none}
 @media(hover:none){.cmt .hint,.howto .keys{display:none}}
 .howto .keys{margin-top:8px;font-size:12px;line-height:1.8}
+/* シアターモード（YouTube 風）：動画を横いっぱいに、コメント欄は下の右側へ */
+.ctrl .thr,.ctrl .fsb{display:none;align-items:center;justify-content:center;padding:0 10px}
+.ctrl .thr svg,.ctrl .fsb svg{width:20px;height:20px}
+@media(min-width:960px){
+  .ctrl .thr,.ctrl .fsb{display:flex;align-items:center;justify-content:center;padding:0 10px}
+  body.theater .ctrl .thr{border-color:var(--text);background:var(--text);color:#fff}
+  body.theater .wrap{max-width:none;padding-bottom:80px}
+  body.theater .layout{padding:0;column-gap:24px;grid-template-rows:auto auto 1fr}
+  body.theater main{display:contents}
+  body.theater .dock{grid-column:1/-1;grid-row:1}
+  body.theater .stage{border-radius:0;background:#000}
+  body.theater .player{aspect-ratio:auto;height:min(56.25vw,calc(100vh - 190px));min-height:360px}
+  body.theater .bar{border-radius:0;border-left:0;border-right:0;padding:10px 24px 12px}
+  body.theater .info{grid-column:1;grid-row:2;padding:18px 0 4px 24px}
+  body.theater .howto{grid-column:1;grid-row:3;align-self:start;margin:14px 0 0 24px}
+  body.theater .side{grid-column:2;grid-row:2/4;padding-right:24px}
+}
+/* 全画面＋コメント：画面全体に、左に動画・右にコメント欄 */
+@media(min-width:960px){
+  body.fs .ctrl .fsb{border-color:var(--text);background:var(--text);color:#fff}
+  body.fs .top,body.fs .info,body.fs .howto{display:none}
+  body.fs .wrap{max-width:none;padding:0}
+  body.fs .layout{padding:0;gap:0;grid-template-columns:minmax(0,1fr) 400px;height:100vh}
+  body.fs main{display:flex;flex-direction:column;min-height:0;background:#000}
+  body.fs .dock{flex:1;display:flex;flex-direction:column;min-height:0;box-shadow:none}
+  body.fs .stage{flex:1;min-height:0;border-radius:0}
+  body.fs .player{aspect-ratio:auto;height:100%}
+  body.fs .bar{border:0;border-radius:0}
+  body.fs .side{height:100vh;overflow:auto;padding:0 16px 24px;background:var(--bg);border-left:1px solid var(--line)}
+}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--dark);color:#fff;border-radius:999px;padding:10px 18px;font-size:13px;z-index:120;box-shadow:var(--shadow)}
 </style>
 </head>
@@ -238,6 +268,8 @@ body.locked .cmt{display:none}
             <button class="sm spd" id="spdBtn" aria-label="再生速度" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .2.2.4.5.4h4c.3 0 .5-.2.5-.4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg><span id="spdLbl">1x</span></button>
             <div class="spd-menu hidden" id="spdMenu" role="menu"><div class="h">再生速度</div></div>
           </div>
+          <button class="sm thr" id="thrBtn" title="シアターモード（T）" aria-label="シアターモード"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/></svg></button>
+          <button class="sm fsb" id="fsBtn" title="全画面＋コメント（F）" aria-label="全画面＋コメント"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9V4h5M21 9V4h-5M3 15v5h5M21 15v5h-5"/></svg></button>
         </div>
       </div>
       </div>
@@ -253,7 +285,7 @@ body.locked .cmt{display:none}
           <li>当てはまるものを選んで、ひとこと書いて「送る」。</li>
           <li>こちらで直したら、そのマークに「対応」が付きます。新しい版は上の切り替えから見られます。</li>
         </ol>
-        <p class="keys"><b>キーボード</b>　スペース・K 再生／停止　J 逆再生　L 再生（J・L は押すたびに速く）　← → 5秒　, . 1コマ　&lt; &gt; 速さ　0〜9 その位置へ　M 音　F 全画面</p>
+        <p class="keys"><b>キーボード</b>　スペース・K 再生／停止　J 逆再生　L 再生（J・L は押すたびに速く）　← → 5秒　, . 1コマ　&lt; &gt; 速さ　0〜9 その位置へ　M 音　T シアターモード（動画を横いっぱい）　F 全画面＋右にコメント欄</p>
       </div>
     </main>
 
@@ -507,7 +539,9 @@ document.addEventListener('keydown', e => {
   else if ((k === '.' || k === ',') && P.step) P.step(k === '.' ? 1 : -1);
   else if (/^[0-9]$/.test(k)) P.seek((P.dur() || 0) * Number(k) / 10);
   else if (k === 'm' && P.mute) toast(P.mute() ? '音を消しました' : '音を出しました');
+  else if (k === 'f' && innerWidth >= 960) setFs(!document.body.classList.contains('fs'));
   else if (k === 'f' && P.full) P.full();
+  else if (k === 't' && innerWidth >= 960) setTheater(!document.body.classList.contains('theater'));
   else if (k === 'Home') P.seek(0);
   else return;
   e.preventDefault(); e.stopPropagation();
@@ -802,6 +836,27 @@ $('finSend').onclick = async () => {
   toast(all ? '修正のお願いを受け付けました。ありがとうございました' : '確定をお知らせしました。ありがとうございました');
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('finVeil').classList.add('hidden'); });
+
+/* シアターモード */
+function setTheater(on){ if (document.body.classList.contains('fs')){ fsTheater = false; setFs(false); } document.body.classList.toggle('theater', on); if (on) store.set('rv_theater', '1'); else store.del('rv_theater'); }
+$('thrBtn').onclick = () => setTheater(!document.body.classList.contains('theater'));
+if (store.get('rv_theater')) setTheater(true);
+
+/* 全画面＋コメント */
+let fsTheater = false;
+function setFs(on){
+  const b = document.body, de = document.documentElement;
+  if (on === b.classList.contains('fs')) return;
+  if (on){
+    fsTheater = b.classList.contains('theater'); b.classList.remove('theater'); b.classList.add('fs');
+    if (de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => {});
+  } else {
+    b.classList.remove('fs'); if (fsTheater) b.classList.add('theater');
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
+}
+$('fsBtn').onclick = () => setFs(!document.body.classList.contains('fs'));
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setFs(false); });
 
 /* コメント欄（右側）：書き始めた瞬間の時間にマークを付ける */
 let cmtT = null; // null＝再生に合わせて動く、数字＝その時間で止める
