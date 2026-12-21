@@ -194,7 +194,8 @@ textarea:focus,.inp:focus{border-color:var(--text);background:#fff}
 .cmt .hint{font-size:11px;color:var(--faint);margin-top:6px}
 .cmt .err{margin-top:4px}
 body.locked .cmt{display:none}
-@media(hover:none){.cmt .hint{display:none}}
+@media(hover:none){.cmt .hint,.howto .keys{display:none}}
+.howto .keys{margin-top:8px;font-size:12px;line-height:1.8}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--dark);color:#fff;border-radius:999px;padding:10px 18px;font-size:13px;z-index:120;box-shadow:var(--shadow)}
 </style>
 </head>
@@ -252,6 +253,7 @@ body.locked .cmt{display:none}
           <li>当てはまるものを選んで、ひとこと書いて「送る」。</li>
           <li>こちらで直したら、そのマークに「対応」が付きます。新しい版は上の切り替えから見られます。</li>
         </ol>
+        <p class="keys"><b>キーボード</b>　スペース・K 再生／停止　J 逆再生　L 再生（J・L は押すたびに速く）　← → 5秒　, . 1コマ　&lt; &gt; 速さ　0〜9 その位置へ　M 音　F 全画面</p>
       </div>
     </main>
 
@@ -278,7 +280,7 @@ body.locked .cmt{display:none}
             <div class="at"><span class="jump" id="cmtTc" title="この時間へ戻る">0:00</span><span id="cmtCh"></span><span id="cmtNud" class="hidden"><button class="nud" data-d="-1">−1秒</button> <button class="nud" data-d="1">+1秒</button></span></div>
             <input class="inp hidden" id="cmtNm" placeholder="お名前（はじめの1回だけ）" maxlength="40">
             <div class="row"><button class="c" id="cmtCancel" type="button">キャンセル</button><button class="s" id="cmtSend" type="button" disabled>送る</button></div>
-            <div class="hint" id="cmtHint">いま見ている時間に付きます ・ Enter で送る（Shift＋Enter で改行）・ スペースで再生／一時停止</div>
+            <div class="hint" id="cmtHint">いま見ている時間に付きます ・ Enter で送る（Shift＋Enter で改行）</div>
             <div class="err" id="cmtErr"></div>
           </div>
         </div>
@@ -458,17 +460,55 @@ function makePlayer(v){
   vid.addEventListener('error', () => toast('動画を読み込めませんでした。少し待ってから開き直してください。'));
   const keepRate = () => { vid.defaultPlaybackRate = RATE; vid.playbackRate = RATE; };
   keepRate(); vid.addEventListener('loadedmetadata', keepRate);
-  return { now: () => vid.currentTime, seek: t => { vid.currentTime = Math.max(0, t); }, pause: () => vid.pause(), toggle: () => { if (vid.paused || vid.ended) vid.play().catch(()=>{}); else vid.pause(); }, dur: () => vid.duration || v.duration || 0, rate: r => { vid.defaultPlaybackRate = r; vid.playbackRate = r; } };
+  // 逆再生：動画は逆向きに再生できないので、止めたまま時間を少しずつ戻して見せる
+  let rev = 0, revRaf = 0, revLast = 0;
+  const revStop = () => { rev = 0; cancelAnimationFrame(revRaf); };
+  const revStep = ts => {
+    if (!rev) return;
+    if (!vid.seeking){
+      const dt = revLast ? (ts - revLast) / 1000 : 0; revLast = ts;
+      const nt = vid.currentTime - dt * rev;
+      if (nt <= 0){ vid.currentTime = 0; revStop(); return; }
+      if (dt) vid.currentTime = nt;
+    }
+    revRaf = requestAnimationFrame(revStep);
+  };
+  vid.addEventListener('play', revStop);
+  return {
+    now: () => vid.currentTime, seek: t => { vid.currentTime = Math.max(0, t); },
+    pause: () => { revStop(); vid.pause(); },
+    toggle: () => { if (rev){ revStop(); return; } if (vid.paused || vid.ended) vid.play().catch(()=>{}); else vid.pause(); },
+    dur: () => vid.duration || v.duration || 0,
+    rate: r => { vid.defaultPlaybackRate = r; vid.playbackRate = r; },
+    playing: () => !vid.paused && !vid.ended, rev: () => rev,
+    reverse: sp => { vid.pause(); rev = sp; revLast = 0; cancelAnimationFrame(revRaf); revRaf = requestAnimationFrame(revStep); },
+    play: () => { revStop(); vid.play().catch(()=>{}); },
+    step: d => { revStop(); vid.pause(); vid.currentTime = Math.max(0, vid.currentTime + d / 30); },
+    mute: () => { vid.muted = !vid.muted; return vid.muted; },
+    full: () => { if (document.fullscreenElement) document.exitFullscreen(); else if (vid.requestFullscreen) vid.requestFullscreen(); else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen(); }
+  };
 }
-/* キー操作（YouTube と同じ）：スペース・K＝再生／一時停止、←→＝5秒、J・L＝10秒 */
+/* キー操作：スペース・K＝再生／停止、J＝逆再生・L＝再生（押すたびに速く）、←→＝5秒、< >＝速さ、, .＝1コマ、0〜9＝その位置へ、M＝音、F＝全画面 */
 document.addEventListener('keydown', e => {
   if (!P || !P.toggle || e.metaKey || e.ctrlKey || e.altKey) return;
   const t = e.target, tag = t && t.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
   if (document.querySelector('.veil:not(.hidden)') || !$('gate').classList.contains('hidden')) return;
-  const k = e.key, step = { ArrowLeft: -5, ArrowRight: 5, j: -10, J: -10, l: 10, L: 10 }[k];
-  if (k === ' ' || k === 'k' || k === 'K') P.toggle();
-  else if (step) P.seek(Math.min(P.now() + step, P.dur() || Infinity));
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const SP = [1, 2, 4, 8];
+  if (k === ' ' || k === 'k') P.toggle();
+  else if (k === 'ArrowLeft' || k === 'ArrowRight') P.seek(Math.min(P.now() + (k === 'ArrowLeft' ? -5 : 5), P.dur() || Infinity));
+  else if (k === 'j' && P.reverse){ const r = P.rev(); const n = r ? SP[Math.min(SP.indexOf(r) + 1, SP.length - 1)] : 1; P.reverse(n); toast(`◀◀ 逆再生 ${n}x`); }
+  else if (k === 'l' && P.play){
+    if (!P.playing()) { setRate(1); P.play(); toast('▶ 再生 1x'); }
+    else { const n = [1, 2, 4].find(x => x > RATE) || 4; setRate(n); toast(`▶▶ ${n}x`); }
+  }
+  else if (k === '>' || k === '<'){ const i = RATES.findIndex(x => x[0] === RATE); const n = RATES[Math.max(0, Math.min(RATES.length - 1, i + (k === '>' ? 1 : -1)))][0]; setRate(n); toast(`速さ ${n}x`); }
+  else if ((k === '.' || k === ',') && P.step) P.step(k === '.' ? 1 : -1);
+  else if (/^[0-9]$/.test(k)) P.seek((P.dur() || 0) * Number(k) / 10);
+  else if (k === 'm' && P.mute) toast(P.mute() ? '音を消しました' : '音を出しました');
+  else if (k === 'f' && P.full) P.full();
+  else if (k === 'Home') P.seek(0);
   else return;
   e.preventDefault(); e.stopPropagation();
   if (tag === 'BUTTON' && k === ' ') t.blur();
