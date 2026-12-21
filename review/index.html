@@ -536,7 +536,7 @@ $('back5').onclick = () => P.seek(P.now() - 5);
 $('fwd5').onclick = () => P.seek(P.now() + 5);
 
 /* ---------- 再生速度 ---------- */
-const RATES = [[1, '標準'], [1.5, '1.5'], [2, '2']];
+const RATES = [[1, '標準'], [1.25, '1.25'], [1.5, '1.5'], [1.75, '1.75'], [2, '2'], [3, '3'], [4, '4']];
 function setRate(r){
   RATE = r;
   if (P && P.rate) P.rate(r);
