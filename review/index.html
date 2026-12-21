@@ -174,6 +174,27 @@ textarea:focus,.inp:focus{border-color:var(--text);background:#fff}
 .finish-note{font-size:12px;color:var(--sub);margin-top:8px}
 .done-item{font-size:13px;color:var(--ok);background:var(--ok-soft);border-radius:8px;padding:8px 10px;margin-bottom:8px;white-space:pre-wrap}
 .fin-sum{font-size:14px;margin:10px 0 2px}
+/* コメント欄（YouTube のコメント入力風） */
+.cmt{display:flex;gap:10px;align-items:flex-start;margin-bottom:14px}
+.cmt .av{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.cmt .body{flex:1;min-width:0}
+.cmt textarea{min-height:0;height:auto;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:6px 0;font-size:15px;resize:none;overflow:hidden;line-height:1.5}
+.cmt textarea:focus{border-bottom:2px solid var(--text);background:transparent;padding-bottom:5px}
+.cmt .at{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--sub);flex-wrap:wrap}
+.cmt .at .jump{cursor:pointer}
+.cmt .at .nud{border:1px solid var(--line);border-radius:6px;padding:0 7px;font-size:12px;height:24px;background:var(--card)}
+.cmt .inp{margin-top:8px;font-size:15px;padding:8px 10px}
+.cmt .row{display:none;justify-content:flex-end;gap:8px;margin-top:8px}
+.cmt.open .row{display:flex}
+.cmt .row button{height:36px;border-radius:999px;padding:0 16px;font-size:14px;font-weight:600}
+.cmt .row .c{color:var(--text)}
+.cmt .row .c:hover{background:#efece6}
+.cmt .row .s{background:var(--accent);color:#fff}
+.cmt .row .s:disabled{background:#e7e4de;color:var(--faint)}
+.cmt .hint{font-size:11px;color:var(--faint);margin-top:6px}
+.cmt .err{margin-top:4px}
+body.locked .cmt{display:none}
+@media(hover:none){.cmt .hint{display:none}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--dark);color:#fff;border-radius:999px;padding:10px 18px;font-size:13px;z-index:120;box-shadow:var(--shadow)}
 </style>
 </head>
@@ -243,15 +264,22 @@ textarea:focus,.inp:focus{border-color:var(--text);background:#fff}
           <div class="st" id="ownSt"></div>
         </div>
       </section>
-      <section class="sec hidden" id="fixSec">
-        <div class="sec-h"><h2>この版で直したところ</h2></div>
-        <div id="fixList"></div>
-      </section>
       <section class="sec">
         <div class="sec-h">
-          <h2>マーク <span id="cnt" style="font-weight:400;color:var(--sub);font-size:13px"></span></h2>
+          <h2>コメント・マーク <span id="cnt" style="font-weight:400;color:var(--sub);font-size:13px"></span></h2>
           <div class="seg-ctl" id="filter">
             <button data-f="open" class="on">未対応</button><button data-f="all">全部</button>
+          </div>
+        </div>
+        <div class="cmt" id="cmt">
+          <div class="av" id="cmtAv">？</div>
+          <div class="body">
+            <textarea id="cmtTxt" rows="1" placeholder="気になったところを書く…"></textarea>
+            <div class="at"><span class="jump" id="cmtTc" title="この時間へ戻る">0:00</span><span id="cmtCh"></span><span id="cmtNud" class="hidden"><button class="nud" data-d="-1">−1秒</button> <button class="nud" data-d="1">+1秒</button></span></div>
+            <input class="inp hidden" id="cmtNm" placeholder="お名前（はじめの1回だけ）" maxlength="40">
+            <div class="row"><button class="c" id="cmtCancel" type="button">キャンセル</button><button class="s" id="cmtSend" type="button" disabled>送る</button></div>
+            <div class="hint" id="cmtHint">いま見ている時間に付きます ・ Enter で送る（Shift＋Enter で改行）・ スペースで再生／一時停止</div>
+            <div class="err" id="cmtErr"></div>
           </div>
         </div>
         <div id="marks"></div>
@@ -263,6 +291,10 @@ textarea:focus,.inp:focus{border-color:var(--text);background:#fff}
           <button class="finish-btn fix hidden" id="finishBtn">マークしたところの修正をお願いする</button>
           <p class="finish-note">全部見終わったら、どちらかのボタンでお知らせください。直すところが無ければ「直しなし・この内容で確定」を押してください。マークを付けたときは「修正をお願いする」を押すと修正に入り、修正版ができるまで動画はいったん見られなくなります。</p>
         </div>
+      </section>
+      <section class="sec hidden" id="fixSec">
+        <div class="sec-h"><h2>この版で直したところ</h2></div>
+        <div id="fixList"></div>
       </section>
       <section class="sec" id="chapSec">
         <div class="sec-h"><h2>場面</h2></div>
@@ -426,15 +458,28 @@ function makePlayer(v){
   vid.addEventListener('error', () => toast('動画を読み込めませんでした。少し待ってから開き直してください。'));
   const keepRate = () => { vid.defaultPlaybackRate = RATE; vid.playbackRate = RATE; };
   keepRate(); vid.addEventListener('loadedmetadata', keepRate);
-  return { now: () => vid.currentTime, seek: t => { vid.currentTime = Math.max(0, t); }, pause: () => vid.pause(), dur: () => vid.duration || v.duration || 0, rate: r => { vid.defaultPlaybackRate = r; vid.playbackRate = r; } };
+  return { now: () => vid.currentTime, seek: t => { vid.currentTime = Math.max(0, t); }, pause: () => vid.pause(), toggle: () => { if (vid.paused || vid.ended) vid.play().catch(()=>{}); else vid.pause(); }, dur: () => vid.duration || v.duration || 0, rate: r => { vid.defaultPlaybackRate = r; vid.playbackRate = r; } };
 }
+/* キー操作（YouTube と同じ）：スペース・K＝再生／一時停止、←→＝5秒、J・L＝10秒 */
+document.addEventListener('keydown', e => {
+  if (!P || !P.toggle || e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target, tag = t && t.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+  if (document.querySelector('.veil:not(.hidden)') || !$('gate').classList.contains('hidden')) return;
+  const k = e.key, step = { ArrowLeft: -5, ArrowRight: 5, j: -10, J: -10, l: 10, L: 10 }[k];
+  if (k === ' ' || k === 'k' || k === 'K') P.toggle();
+  else if (step) P.seek(Math.min(P.now() + step, P.dur() || Infinity));
+  else return;
+  e.preventDefault(); e.stopPropagation();
+  if (tag === 'BUTTON' && k === ' ') t.blur();
+}, true);
 let ytReady;
 function ytPlayer(box, id){
   const div = el('div'); div.id = 'yt'; box.appendChild(div);
   if (!ytReady) ytReady = new Promise(res => { window.onYouTubeIframeAPIReady = res; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); });
   let yp = null;
   ytReady.then(() => { yp = new YT.Player('yt', { videoId: id, playerVars: { playsinline: 1, rel: 0, modestbranding: 1 }, events: { onReady: () => yp.setPlaybackRate(RATE) } }); });
-  return { now: () => yp && yp.getCurrentTime ? yp.getCurrentTime() : 0, seek: t => yp && yp.seekTo(Math.max(0,t), true), pause: () => yp && yp.pauseVideo && yp.pauseVideo(), dur: () => (yp && yp.getDuration && yp.getDuration()) || V.duration || 0, rate: r => yp && yp.setPlaybackRate && yp.setPlaybackRate(r) };
+  return { now: () => yp && yp.getCurrentTime ? yp.getCurrentTime() : 0, seek: t => yp && yp.seekTo(Math.max(0,t), true), pause: () => yp && yp.pauseVideo && yp.pauseVideo(), toggle: () => { if (!yp || !yp.getPlayerState) return; if (yp.getPlayerState() === 1) yp.pauseVideo(); else yp.playVideo(); }, dur: () => (yp && yp.getDuration && yp.getDuration()) || V.duration || 0, rate: r => yp && yp.setPlaybackRate && yp.setPlaybackRate(r) };
 }
 
 function setVersion(v){
@@ -717,6 +762,60 @@ $('finSend').onclick = async () => {
   toast(all ? '修正のお願いを受け付けました。ありがとうございました' : '確定をお知らせしました。ありがとうございました');
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('finVeil').classList.add('hidden'); });
+
+/* コメント欄（右側）：書き始めた瞬間の時間にマークを付ける */
+let cmtT = null; // null＝再生に合わせて動く、数字＝その時間で止める
+function cmtDraw(){
+  const t = cmtT == null ? (P && V ? P.now() : 0) : cmtT;
+  $('cmtTc').textContent = fmt(t);
+  const k = V ? chapterAt(t) : -1; $('cmtCh').textContent = k >= 0 ? chapters()[k].name : '';
+  const nm = store.get('rv_name') || '';
+  $('cmtAv').textContent = nm ? [...nm][0] : '？';
+  $('cmtSend').disabled = !$('cmtTxt').value.trim();
+}
+function cmtGrow(){ const a = $('cmtTxt'); a.style.height = 'auto'; a.style.height = a.scrollHeight + 'px'; }
+function cmtOpen(){
+  if ($('cmt').classList.contains('open')) return;
+  if (!CFG.api){ toast('マークの受け付けは準備中です'); $('cmtTxt').blur(); return; }
+  if (P) P.pause();
+  cmtT = P ? P.now() : 0;
+  $('cmt').classList.add('open'); $('cmtNud').classList.remove('hidden');
+  $('cmtNm').classList.toggle('hidden', !!store.get('rv_name'));
+  $('cmtErr').textContent = ''; cmtDraw();
+}
+function cmtClose(){
+  cmtT = null; $('cmtTxt').value = ''; cmtGrow();
+  $('cmt').classList.remove('open'); $('cmtNud').classList.add('hidden'); $('cmtNm').classList.add('hidden');
+  $('cmtErr').textContent = ''; $('cmtTxt').blur(); cmtDraw();
+}
+$('cmtTxt').addEventListener('focus', cmtOpen);
+$('cmtTxt').addEventListener('input', () => { cmtGrow(); cmtDraw(); });
+$('cmtTxt').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); cmtSend(); }
+  if (e.key === 'Escape'){ e.preventDefault(); cmtClose(); }
+});
+$('cmtTc').onclick = () => { const t = cmtT == null ? P.now() : cmtT; P.seek(t); };
+$('cmtNud').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || cmtT == null) return; cmtT = Math.max(0, cmtT + Number(b.dataset.d)); P.seek(cmtT); cmtDraw(); });
+$('cmtNm').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); cmtSend(); } });
+$('cmtCancel').onclick = cmtClose;
+$('cmtSend').onclick = () => cmtSend();
+async function cmtSend(){
+  const text = $('cmtTxt').value.trim();
+  const name = store.get('rv_name') || $('cmtNm').value.trim();
+  if (!text) return;
+  if (!name){ $('cmtNm').classList.remove('hidden'); $('cmtErr').textContent = 'お名前を入れてください。'; $('cmtNm').focus(); return; }
+  if (cmtT == null) cmtT = P.now();
+  $('cmtSend').disabled = true; $('cmtErr').textContent = '';
+  const k = chapterAt(cmtT);
+  const body = { a:'add', p: CFG.project || PID, ver: V.id, t: Math.round(cmtT * 10) / 10, ch: k >= 0 ? chapters()[k].name : '', tags: ADMIN ? [INTERNAL] : [], text, name, owner };
+  const j = await post(body);
+  if (!j){ $('cmtSend').disabled = false; $('cmtErr').textContent = '送れませんでした。電波の良いところでもう一度押してください（書いた内容は残っています）。'; return; }
+  store.set('rv_name', name); $('nm').value = name;
+  mine.add(j.id); store.set('rv_mine', JSON.stringify([...mine]));
+  MARKS.push({ id: j.id, ver: V.id, t: body.t, ch: body.ch, tags: body.tags, text, name, at: new Date().toISOString(), status:'', reply:'' });
+  cmtClose(); drawMarks(); drawStrip(); drawChapters(); toast('マークを送りました');
+}
+setInterval(() => { if (cmtT == null) cmtDraw(); }, 250);
 
 boot();
 })();
