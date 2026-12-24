@@ -450,6 +450,21 @@ const mine = new Set(JSON.parse(store.get('rv_mine') || '[]'));
 let owner = store.get('rv_owner');
 if (!owner){ owner = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,'0')).join(''); store.set('rv_owner', owner); }
 
+/* ---------- 閲覧数（名前・メール・IPは残さない。吉田さんの端末は rvo- で分ける） ---------- */
+let DEV = store.get('rv_dev');
+if (!DEV){ DEV = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2,'0')).join(''); store.set('rv_dev', DEV); }
+function isMe(){
+  if (store.get('rv_me')) return true;
+  const me = !!ADMIN || qs.has('admin') || /^(俺|吉田.*)$/.test((store.get('rv_name') || '').trim());
+  if (me) store.set('rv_me', '1');
+  return me;
+}
+function hit(e, ver){
+  if (/^(localhost|127\.)/.test(location.hostname)) return;
+  try { new Image().src = 'https://media.flip-side.jp/stats/hit.php?p=' + (isMe() ? 'rvo-' : 'rv-') + PID + '--' + encodeURIComponent(ver) + '&d=' + DEV + '&e=' + e + '&r=' + Date.now(); } catch(x){}
+}
+const PLAYED = new Set(); // 1 回開くごとに、同じ版の再生は 1 回だけ数える
+
 function open(cfg){
   CFG = cfg;
   if (cfg.expires && new Date(cfg.expires + 'T23:59:59') < new Date()){
@@ -472,7 +487,7 @@ function open(cfg){
   sel.value = first.id;
   sel.onchange = () => setVersion(vers().find(v => v.id === sel.value));
   const nm = store.get('rv_name'); if (nm) $('nm').value = nm;
-  setVersion(first);
+  setVersion(first); hit('open', first.id);
   loadMarks(); setInterval(loadMarks, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadMarks(); });
 }
@@ -506,6 +521,7 @@ function makePlayer(v){
     revRaf = requestAnimationFrame(revStep);
   };
   vid.addEventListener('play', revStop);
+  vid.addEventListener('play', () => { if (!PLAYED.has(v.id)){ PLAYED.add(v.id); hit('play', v.id); } });
   return {
     now: () => vid.currentTime, seek: t => { vid.currentTime = Math.max(0, t); },
     pause: () => { revStop(); vid.pause(); },
